@@ -1,0 +1,27 @@
+name: Keep Streamlit App Alive
+
+on:
+  schedule:
+    # Berjalan otomatis setiap 12 jam sekali (pukul 00:00 dan 12:00 UTC)
+    - cron: '0 */12 * * *'
+  workflow_dispatch: # Agar bisa dijalankan manual untuk tes
+
+jobs:
+  wake-up:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Buka URL Streamlit dengan Headless Browser
+        uses: microsoft/playwright-github-action@v1
+      - name: Kunjungi Halaman
+        run: |
+          npx playwright install chromium
+          node -e '
+            const { chromium } = require("playwright");
+            (async () => {
+              const browser = await chromium.launch();
+              const page = await browser.newPage();
+              await page.goto("https://nlpproject-sentiment-dashboard.streamlit.app/", { waitUntil: "networkidle" });
+              await page.waitForTimeout(10000); // Tunggu 10 detik agar script Streamlit jalan
+              await browser.close();
+            })();
+          '
